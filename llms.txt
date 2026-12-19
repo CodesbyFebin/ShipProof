@@ -1,0 +1,7 @@
+# ShipProof
+Read-only Forge release assessment, evidence digest and policy replay.
+- [README](README.md)
+- [Install and verify](docs/INSTALL.md)
+- [Security](SECURITY.md)
+- [Status](docs/VALIDATION.md)
+- [Sources](docs/SOURCES.md)
