@@ -1,3 +1,17 @@
+# Post-audit corrections (22 December 2026)
+
+- `release-blockers` is no longer an alias of `assess-release`. It returns the failed gates, the
+  active issues and the blockers behind them, and omits version name, page evidence and the
+  verification block. Three action names now describe three answers.
+- The dashboard derives the gate count from `result.gates.length` instead of the string
+  "eleven" in three places, so the copy cannot drift from the policy.
+- `scope-consistency` documents what it actually does: during live collection it is true by
+  construction, and it exists to catch a re-verified receipt whose embedded scope was altered
+  and re-digested. Gate ids, gate count and receipt format are unchanged.
+- The Rovo agent prompt states that the tools return the receipt digest and that the full
+  receipt JSON comes from the dashboard export.
+- No new dependency, no schema change, no change to gate outcomes for valid evidence.
+
 # Minimal release dashboard hardening (22 December 2026)
 Base: CodesbyFebin/ShipProof commit `9393f9fb271886576e1575731b1bc405c6d98a03`.
 
