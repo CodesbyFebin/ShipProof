@@ -8,7 +8,7 @@ permissions:
 jobs:
   real-vault:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,13 +22,43 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: ./node_modules/.bin/tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --strict --skipLibCheck --allowImportingTsExtensions --types node max/*.ts
+      - name: Fetch pinned SHA-256 GitDrive source
+        run: |
+          git init --object-format=sha256 .actual-gitdrive
+          git -C .actual-gitdrive remote add origin https://github.com/CodesbyFebin/GITDRIVE.git
+          git -C .actual-gitdrive fetch --depth=1 origin c350127aac02f495221a898cbb3920723f3970b0fce132ce230ae23e43ce0be8
+          git -C .actual-gitdrive checkout --detach FETCH_HEAD
+          test "$(git -C .actual-gitdrive rev-parse HEAD)" = c350127aac02f495221a898cbb3920723f3970b0fce132ce230ae23e43ce0be8
+      - run: GITDRIVE_SOURCE_DIR="$PWD/.actual-gitdrive" node --experimental-strip-types --test max/max.test.ts
       - uses: actions/checkout@v4
         with:
-          repository: CodesbyFebin/GITDRIVE
-          ref: main
-          path: .actual-gitdrive
+          repository: CodesbyFebin/AgentGit
+          ref: d6a6acba2471cc6639a51e165ef965f7f4f47bf7
+          path: .actual-agentgit
           persist-credentials: false
-      - run: GITDRIVE_SOURCE_DIR="$PWD/.actual-gitdrive" node --experimental-strip-types --test max/max.test.ts
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.4'
+      - name: Build real disposable AgentGit
+        working-directory: .actual-agentgit
+        run: |
+          work="$(mktemp -d)"
+          echo "SPMAX_TEST_WORK=$work" >> "$GITHUB_ENV"
+          export DATABASE_URL="file:$work/agentgit.db"
+          export AG_GIT_ROOT="$work/git"
+          export AG_RECEIPT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$AG_RECEIPT_SECRET"
+          echo "AG_RECEIPT_SECRET=$AG_RECEIPT_SECRET" >> "$GITHUB_ENV"
+          export NEXT_TELEMETRY_DISABLED=1
+          bun install --frozen-lockfile
+          bun run db:deploy
+          bun run build
+      - name: End-to-end eight-tool MCP test on actual services
+        run: AGENTGIT_SOURCE_DIR="$PWD/.actual-agentgit" GITDRIVE_SOURCE_DIR="$PWD/.actual-gitdrive" node --experimental-strip-types max/disposable-e2e.ts
+      - name: Remove disposable databases and git objects
+        if: always()
+        run: |
+          if [ -n "${SPMAX_TEST_WORK:-}" ]; then rm -rf -- "$SPMAX_TEST_WORK"; fi
   hosted:
     if: vars.SPMAX_RUN_HOSTED == '1' && github.ref == 'refs/heads/feat/shipproof-max-integrations'
     runs-on: ubuntu-latest
