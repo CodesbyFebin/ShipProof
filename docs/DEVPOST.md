@@ -1,14 +1,10 @@
-# Devpost draft — not submitted
-**Project:** ShipProof — Context-aware release assurance
-**Tagline:** Know what is ready, what's blocked, and what evidence supports the decision.
-**Category:** Apps for Software Teams.
-**Inspiration:** Release managers routinely reconcile work across Jira issues and decision documentation. A green checklist can disguise missing context; AI-generated confidence cannot substitute for evidence.
-**What it does:** ShipProof reads permission-filtered Jira release issues and a selected Confluence decision page, applies five deterministic checks, surfaces unresolved linked work, and exports evidence with a SHA-256 digest. A separate verifier recomputes both digest and policy. Teams make the actual decision.
-**How we built it:** TypeScript, React, Forge Custom UI and backend resolvers, Jira REST v3 enhanced search, Confluence REST v2, Rovo agent + three read-only actions via rovo:mcp, optional assigned-work context using the Teamwork Graph curated GraphQL API. Canonical JSON/Web Crypto, no external LLM call, no fabricated data.
-**Challenges:** Permission boundaries, pagination, incomplete links, cross-product access, graph preview changes, distinguishing integrity from authenticity.
-**What's next:** Signed evidence receipts, richer release policies, reviewer sign-off, deployment integration, accessibility and load testing.
-**Disclosure:** New project, no prior project code incorporated, AI-assisted implementation and documentation; dependency licenses apply. Human review and live acceptance are pending.
-**Judge link:** PENDING — must insert actual tested Forge production installation link.
-**Video:** PENDING — public YouTube URL with live application demonstrated under 5 minutes.
-**Repository:** https://github.com/CodesbyFebin/ShipProof (public repository; judge access still requires a Forge installation link).
-**Bonus candidates:** Agent, MCP and TWG implemented in source but only select after successful live test; Marketplace review ticket pending.
+# Devpost draft — NOT SUBMITTED
+**Project:** ShipProof Launch Control 2.0 — Powered by Contextodian
+**Track:** Apps for Software Teams
+**Pitch:** Jira work may look complete while cross-project dependencies remain unresolved or requirement decisions have changed. ShipProof converts explicitly selected context into eleven deterministic gates, returns HOLD or REVIEW READY, and produces independently replayable evidence receipts.
+**Implementation:** Forge Custom UI, permission-filtered Jira enhanced search and direct linked issue reads, Confluence REST v2 revision metadata and page hashes, independent SHA-256 receipts with offline verification; Rovo Release Guardian and three rovo:mcp actions; optional Teamwork Graph curated query of current user's assigned/updated work.
+**Limitations:** Reviewed versions are user-provided; chronology is not semantic agreement, a Done verification ticket is not a CI attestation, and REVIEW_READY is not approval. Graph is optional and permissions may filter results. No production mocks or external LLM.
+**Source:** https://github.com/CodesbyFebin/ShipProof
+**Evidence:** 60 tests, local typecheck/build/audit passed; no authenticated live Atlassian acceptance yet. Public v1 local preview https://youtu.be/W_m7bSKe0ro is NOT the installed v2 demo.
+**AI assistance and pre-existing work:** ChatGPT assisted code, tests, documentation and design. V2 extends earlier in-competition ShipProof source and adapts visual tokens from the submitted Launch Control archive; no seeded data, shared KVS or unsafe approval logic imported. No separate Contextodian repository was imported.
+**Pending mandatory:** Actual Forge App ID and clean tenant judge installation URL, live demo recording, eligibility confirmations and final submission. Claim bonus prizes only after live verification.
