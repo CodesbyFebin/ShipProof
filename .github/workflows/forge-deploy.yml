@@ -111,6 +111,7 @@ jobs:
               ;;
             install-development)
               if [[ "$SITE" == "demo" ]]; then
+                forge site provision --non-interactive
                 forge install -e development --demo-site --product Jira --confirm-scopes --non-interactive
               elif [[ "$SITE" =~ ^[a-z0-9][a-z0-9-]*\.atlassian\.net$ ]]; then
                 forge install -e development --site "$SITE" --product Jira --confirm-scopes --non-interactive
