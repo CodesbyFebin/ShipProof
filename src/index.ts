@@ -26,7 +26,26 @@ export const assessRelease = async (payload: unknown) => {
     limitation: 'Visible Jira scope only. Revision and chronology checks are not semantic proof or actual CI execution. Human review only, not deployment authorization.'
   };
 };
-export const releaseBlockers = assessRelease;
+/**
+ * Narrower view for "find release blockers": the failed gates and the work behind them.
+ * Deliberately omits version name, page evidence and the verification block, so the Rovo
+ * action and the MCP tool return two different answers rather than the same one twice.
+ */
+export const releaseBlockers = async (payload: unknown) => {
+  const rec = await assess(contextActionInput(payload));
+  return {
+    decision: rec.result.decision,
+    failedGates: rec.result.gates.filter(g => !g.pass).map(g => ({ id: g.id, detail: g.detail })),
+    active: rec.result.active.slice(0, 100),
+    totalActive: rec.result.active.length,
+    blocked: rec.result.blocked.slice(0, 100),
+    totalBlocked: rec.result.blocked.length,
+    release: rec.evidence.request,
+    capturedAt: rec.evidence.base.capturedAt,
+    digest: rec.digest,
+    limitation: 'Visible Jira scope only. Blockers are the failing gates and the work behind them; the full assessment and receipt are in the dashboard.'
+  };
+};
 export const verifyEvidence = async (payload: unknown) => {
   const receipt = receiptActionInput(payload);
   if (!receipt) return {valid:false, integrity:false, policy:false};

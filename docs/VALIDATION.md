@@ -4,4 +4,4 @@
 - Synthetic API fixtures and bridge are isolated to tests; production only uses real Forge APIs. Never claim these tests validate remote integrations.
 - Local browser smoke attempted; installed Chromium wrapper lacks executable. Test fixture and smoke expectations updated, browser run pending until Chromium available.
 - Forge registration, manifest lint with actual app ID, production deployment, clean judge installation, live Jira, Confluence, Rovo, MCP and Teamwork Graph acceptance: not verified.
-- Public local verification preview https://youtu.be/W_m7bSKe0ro depicts v1 only; replace with installed v2 demonstration. Devpost draft not submitted.
+- Public local verification preview https://youtu.be/PiKXxBpKFHQ shows the v2 policy and receipt path, recorded locally. It is not an installed-tenant demonstration; replace with one before submission. Devpost draft not submitted.

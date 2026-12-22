@@ -39,7 +39,11 @@ export function evaluateContext(e:ContextEvidence){
   const verified=v.state==='available'&&v.key===r.verificationKey&&v.status==='done'&&v.versionIds.includes(r.versionId)&&b.jira.issues.some(i=>i.key===v.key&&i.status==='done'&&time(i.updated)===time(v.updatedAt));
   const verificationAfter=verified&&v.state==='available'&&q.state==='available'&&time(v.updatedAt)>=time(q.updatedAt)&&time(v.updatedAt)<=captured;
   const gates:Gate[]=[...result.gates,
-    {id:'scope-consistency',pass:sameScope&&Boolean(linkedPage),detail:'Receipt scope and selected decision snapshot agree'},
+    // Replay-time gate. During live collection base.request is built from the request, so
+    // sameScope is true by construction and this can only fail on the decision-snapshot half.
+    // It bites when a receipt is re-verified after its embedded scope was altered and the
+    // digest recomputed - which is exactly the case verification exists to catch.
+    {id:'scope-consistency',pass:sameScope&&Boolean(linkedPage),detail:'Embedded scope and decision snapshot agree with the request (replay-time check)'},
     {id:'requirement-version',pass:pinnedReq&&reqTime,detail:q.state==='available'?'Expected requirement v'+r.expectedRequirementVersion+'; current v'+q.version:q.reason},
     {id:'decision-version',pass:Boolean(pinnedDecision),detail:d.state==='available'?'Expected decision v'+r.expectedDecisionVersion+'; current v'+d.version:d.reason},
     {id:'decision-consistency',pass:ordered,detail:'Decision revision must not precede the selected requirement revision (chronology only)'},
