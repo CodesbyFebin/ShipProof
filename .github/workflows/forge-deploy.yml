@@ -11,6 +11,10 @@ on:
           - deploy-development
           - install-development
           - deploy-production
+      developer_space_id:
+        description: "Existing Developer Space UUID (required for registration)"
+        type: string
+        required: false
       app_id:
         description: "Existing registered Forge app ARI (required except register)"
         type: string
@@ -53,6 +57,7 @@ jobs:
           FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
           FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
           OPERATION: ${{ inputs.operation }}
+          DEVELOPER_SPACE_ID: ${{ inputs.developer_space_id }}
           APP_ID: ${{ inputs.app_id }}
           SITE: ${{ inputs.site }}
           ACCEPT_TERMS: ${{ inputs.accept_registration_terms }}
@@ -70,7 +75,11 @@ jobs:
               echo "::error::Registration requires explicit terms acceptance, no app ID, and an unregistered source manifest. Do not register twice."
               exit 1
             fi
-            forge register ShipProof --personal --non-interactive --accept-terms
+            if [[ ! "$DEVELOPER_SPACE_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+              echo "::error::Supply the existing Developer Space UUID from the Atlassian console."
+              exit 1
+            fi
+            forge register ShipProof --personal --developer-space-id "$DEVELOPER_SPACE_ID" --non-interactive --accept-terms
             echo "Registered app identity (save for subsequent operations):"
             grep '^  id:' manifest.yml
             exit 0
