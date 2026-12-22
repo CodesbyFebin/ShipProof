@@ -85,3 +85,26 @@ jobs:
           GITDRIVE_OCI_REPOSITORY: ${{ secrets.GITDRIVE_OCI_REPOSITORY }}
           SPMAX_VAULT_KEY: ${{ secrets.SPMAX_VAULT_KEY }}
           SPMAX_RECEIPT_JSON: ${{ secrets.SPMAX_RECEIPT_JSON }}
+
+  hosted-dedicated:
+    if: vars.SPMAX_RUN_HOSTED == '1' && github.ref == 'refs/heads/feat/shipproof-max-integrations'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Dedicated actual HTTPS services, isolated test evidence
+        run: node --experimental-strip-types max/hosted-dedicated.ts
+        env:
+          AGENTGIT_URL: ${{ secrets.AGENTGIT_URL }}
+          AGENTGIT_TEST_OWNER_PASSWORD: ${{ secrets.AGENTGIT_TEST_OWNER_PASSWORD }}
+          GITDRIVE_URL: ${{ secrets.GITDRIVE_URL }}
+          GITDRIVE_OCI_PULL_TOKEN: ${{ secrets.GITDRIVE_OCI_PULL_TOKEN }}
+          GITDRIVE_OCI_PUSH_TOKEN: ${{ secrets.GITDRIVE_OCI_PUSH_TOKEN }}
+          GITDRIVE_OCI_REPOSITORY: ${{ secrets.GITDRIVE_OCI_REPOSITORY }}
+          SPMAX_VAULT_KEY: ${{ secrets.SPMAX_VAULT_KEY }}
