@@ -1,0 +1,108 @@
+name: ShipProof Forge Deployment
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Choose an explicit operation; register once only"
+        type: choice
+        required: true
+        options:
+          - register
+          - deploy-development
+          - install-development
+          - deploy-production
+      app_id:
+        description: "Existing registered Forge app ARI (required except register)"
+        type: string
+        required: false
+      site:
+        description: "For install: authorized test site hostname, or demo"
+        type: string
+        required: false
+      accept_registration_terms:
+        description: "For register only: I have reviewed and accept the Atlassian Forge terms"
+        type: boolean
+        default: false
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: shipproof-forge-manual
+  cancel-in-progress: false
+jobs:
+  forge:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high
+      - run: npm install --global @forge/cli@16.2.0
+      - name: Authenticate and execute selected Forge operation
+        env:
+          FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+          OPERATION: ${{ inputs.operation }}
+          APP_ID: ${{ inputs.app_id }}
+          SITE: ${{ inputs.site }}
+          ACCEPT_TERMS: ${{ inputs.accept_registration_terms }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$FORGE_EMAIL" || -z "$FORGE_API_TOKEN" ]]; then
+            echo "::error::Set the encrypted FORGE_EMAIL and FORGE_API_TOKEN repository secrets."
+            exit 1
+          fi
+          forge settings set usage-analytics false --non-interactive
+          forge whoami
+          if [[ "$OPERATION" == "register" ]]; then
+            if [[ -n "$APP_ID" || "$ACCEPT_TERMS" != "true" ]] || grep -q '^  id:' manifest.yml; then
+              echo "::error::Registration requires explicit terms acceptance, no app ID, and an unregistered source manifest. Do not register twice."
+              exit 1
+            fi
+            forge register ShipProof --personal --non-interactive --accept-terms
+            echo "Registered app identity (save for subsequent operations):"
+            grep '^  id:' manifest.yml
+            exit 0
+          fi
+          if [[ ! "$APP_ID" =~ ^ari:cloud:ecosystem::app/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+            echo "::error::Supply the actual registered Forge app ARI."
+            exit 1
+          fi
+          if grep -q '^  id:' manifest.yml; then
+            grep -Fqx "  id: $APP_ID" manifest.yml || { echo "::error::Manifest identity differs from input."; exit 1; }
+          else
+            printf '  id: %s\n' "$APP_ID" >> manifest.yml
+          fi
+          case "$OPERATION" in
+            deploy-development)
+              forge lint
+              forge deploy -e development --non-interactive
+              ;;
+            install-development)
+              if [[ "$SITE" == "demo" ]]; then
+                forge install -e development --demo-site --product Jira --confirm-scopes --non-interactive
+              elif [[ "$SITE" =~ ^[a-z0-9][a-z0-9-]*\.atlassian\.net$ ]]; then
+                forge install -e development --site "$SITE" --product Jira --confirm-scopes --non-interactive
+              else
+                echo "::error::Enter an authorized Atlassian test site hostname or demo."
+                exit 1
+              fi
+              forge install list
+              ;;
+            deploy-production)
+              forge lint
+              forge deploy -e production --non-interactive
+              ;;
+            *) exit 2 ;;
+          esac
