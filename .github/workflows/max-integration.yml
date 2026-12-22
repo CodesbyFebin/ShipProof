@@ -1,0 +1,57 @@
+name: ShipProof MAX
+on:
+  push:
+    branches: [feat/shipproof-max-integrations]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-vault:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm test
+      - run: ./node_modules/.bin/tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --strict --skipLibCheck --allowImportingTsExtensions --types node max/*.ts
+      - uses: actions/checkout@v4
+        with:
+          repository: CodesbyFebin/GITDRIVE
+          ref: main
+          path: .actual-gitdrive
+          persist-credentials: false
+      - run: GITDRIVE_SOURCE_DIR="$PWD/.actual-gitdrive" node --experimental-strip-types --test max/max.test.ts
+  hosted:
+    if: vars.SPMAX_RUN_HOSTED == '1' && github.ref == 'refs/heads/feat/shipproof-max-integrations'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Real authenticated MCP end-to-end
+        run: node --experimental-strip-types max/live.ts
+        env:
+          AGENTGIT_URL: ${{ secrets.AGENTGIT_URL }}
+          AGENTGIT_API_KEY: ${{ secrets.AGENTGIT_API_KEY }}
+          AGENTGIT_REPOSITORY: ${{ secrets.AGENTGIT_REPOSITORY }}
+          AGENTGIT_KEY_SHA256: ${{ secrets.AGENTGIT_KEY_SHA256 }}
+          AGENTGIT_COMMIT_SHA: ${{ secrets.AGENTGIT_COMMIT_SHA }}
+          GITDRIVE_URL: ${{ secrets.GITDRIVE_URL }}
+          GITDRIVE_OCI_PULL_TOKEN: ${{ secrets.GITDRIVE_OCI_PULL_TOKEN }}
+          GITDRIVE_OCI_PUSH_TOKEN: ${{ secrets.GITDRIVE_OCI_PUSH_TOKEN }}
+          GITDRIVE_OCI_REPOSITORY: ${{ secrets.GITDRIVE_OCI_REPOSITORY }}
+          SPMAX_VAULT_KEY: ${{ secrets.SPMAX_VAULT_KEY }}
+          SPMAX_RECEIPT_JSON: ${{ secrets.SPMAX_RECEIPT_JSON }}
