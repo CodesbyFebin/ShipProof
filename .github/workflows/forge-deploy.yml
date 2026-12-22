@@ -79,7 +79,7 @@ jobs:
               echo "::error::Supply the existing Developer Space UUID from the Atlassian console."
               exit 1
             fi
-            forge register ShipProof --personal --developer-space-id "$DEVELOPER_SPACE_ID" --non-interactive --accept-terms
+            forge register ShipProof --developer-space-id "$DEVELOPER_SPACE_ID" --non-interactive --accept-terms
             echo "Registered app identity (save for subsequent operations):"
             grep '^  id:' manifest.yml
             exit 0
