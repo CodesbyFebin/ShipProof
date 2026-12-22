@@ -1,0 +1,59 @@
+name: Read-only MAX persistence check
+on:
+  push:
+    branches: [test/max-hosted-persistence]
+permissions:
+  contents: read
+jobs:
+  persistence:
+    if: vars.SPMAX_RUN_HOSTED == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Verify existing records without writing
+        env:
+          AGENTGIT_URL: ${{ secrets.AGENTGIT_URL }}
+          AGENTGIT_API_KEY: ${{ secrets.AGENTGIT_API_KEY }}
+          AGENTGIT_REPOSITORY: ${{ secrets.AGENTGIT_REPOSITORY }}
+          AGENTGIT_KEY_SHA256: ${{ secrets.AGENTGIT_KEY_SHA256 }}
+          AGENTGIT_COMMIT_SHA: ${{ secrets.AGENTGIT_COMMIT_SHA }}
+          GITDRIVE_URL: ${{ secrets.GITDRIVE_URL }}
+          GITDRIVE_OCI_PULL_TOKEN: ${{ secrets.GITDRIVE_OCI_PULL_TOKEN }}
+          GITDRIVE_OCI_REPOSITORY: ${{ secrets.GITDRIVE_OCI_REPOSITORY }}
+          SPMAX_VAULT_KEY: ${{ secrets.SPMAX_VAULT_KEY }}
+        run: |
+          node --experimental-strip-types --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {AgentGit,Vault,checkedReceipt,hash} from './max/integrations.ts';
+          import {canonical} from './src/policy.ts';
+          const p = new AgentGit();
+          const v = new Vault();
+          let failures=0;
+          try {
+            const proof = await p.read(process.env.AGENTGIT_COMMIT_SHA);
+            assert.equal(proof.signatureValid,true);
+            assert.equal(proof.commitMatchesRepo,true);
+            console.log('AGENTGIT_FINGERPRINT='+hash(canonical(proof)));
+          } catch { console.error('AgentGit existing record verification failed'); failures++; }
+          try {
+            const list = await v.list();
+            assert.equal(list.truncated,false);
+            assert.ok(list.bundleIds.length>0);
+            const records=[];
+            for(const key of [...list.bundleIds].sort()){
+              const b=await v.get(key);
+              await checkedReceipt(b.receipt);
+              records.push([key,hash(canonical(b))]);
+            }
+            console.log('GITDRIVE_COUNT='+records.length);
+            console.log('GITDRIVE_FINGERPRINT='+hash(canonical(records)));
+          } catch { console.error('GitDrive existing bundle verification failed'); failures++; }
+          if(failures)process.exitCode=1;
+          JS
