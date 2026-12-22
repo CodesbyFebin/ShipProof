@@ -3,8 +3,18 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {checkedReceipt} from './integrations.ts';
-const receipt=JSON.parse(process.env.SPMAX_RECEIPT_JSON??'null');
-await checkedReceipt(receipt);
+const required=[
+  'AGENTGIT_URL','AGENTGIT_API_KEY','AGENTGIT_REPOSITORY','AGENTGIT_KEY_SHA256','AGENTGIT_COMMIT_SHA',
+  'GITDRIVE_URL','GITDRIVE_OCI_PULL_TOKEN','GITDRIVE_OCI_PUSH_TOKEN','GITDRIVE_OCI_REPOSITORY',
+  'SPMAX_VAULT_KEY','SPMAX_RECEIPT_JSON',
+] as const;
+const missing=required.filter(name=>!process.env[name]?.trim());
+if(missing.length)throw Error('Missing required configuration (names only): '+missing.join(', '));
+let receipt;
+try{
+  receipt=JSON.parse(process.env.SPMAX_RECEIPT_JSON!);
+  await checkedReceipt(receipt);
+}catch{throw Error('SPMAX_RECEIPT_JSON must contain a valid complete ShipProof v2 receipt');}
 const commitSha=process.env.AGENTGIT_COMMIT_SHA;
 if(!commitSha)throw Error('AGENTGIT_COMMIT_SHA required');
 const childEnv:NodeJS.ProcessEnv={...process.env,SPMAX_ENABLE_WRITES:'1'}; delete childEnv.SPMAX_RECEIPT_JSON;
