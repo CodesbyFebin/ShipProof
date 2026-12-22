@@ -10,3 +10,10 @@ export function receiptActionInput(raw: unknown): string | undefined {
   const receipt = (raw as Record<string, unknown>).receipt;
   if (typeof receipt === 'string' && new TextEncoder().encode(receipt).length <= 1_000_000) return receipt;
 }
+/** v2 uses explicit page baselines; ignores platform metadata, not caller-supplied authorization. */
+import {contextRequestSchema} from './contextodian.ts';
+export function contextActionInput(raw:unknown){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Release inputs required');
+ const {project,versionId,pageId,requirementPageId,expectedRequirementVersion,expectedDecisionVersion,verificationKey}=raw as Record<string,unknown>;
+ return contextRequestSchema.parse({project,versionId,pageId,requirementPageId,expectedRequirementVersion,expectedDecisionVersion,verificationKey});
+}
