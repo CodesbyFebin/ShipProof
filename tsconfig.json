@@ -11,12 +11,12 @@
       "ES2022",
       "DOM"
     ],
-    "noEmit": true,
     "types": [
       "node",
       "vite/client"
     ],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
   },
   "include": [
     "src",
