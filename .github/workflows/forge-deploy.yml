@@ -10,6 +10,7 @@ on:
           - register
           - deploy-development
           - install-development
+          - connect-confluence-development
           - deploy-production
       developer_space_id:
         description: "Existing Developer Space UUID (required for registration)"
@@ -119,6 +120,14 @@ jobs:
                 echo "::error::Enter an authorized Atlassian test site hostname or demo."
                 exit 1
               fi
+              forge install list
+              ;;
+            connect-confluence-development)
+              if [[ ! "$SITE" =~ ^[a-z0-9][a-z0-9-]*\.atlassian\.net$ ]]; then
+                echo "::error::Enter the authorized Atlassian test site hostname."
+                exit 1
+              fi
+              forge install -e development --site "$SITE" --product Confluence --confirm-scopes --non-interactive
               forge install list
               ;;
             deploy-production)
