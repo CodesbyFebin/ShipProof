@@ -1,0 +1,110 @@
+name: ShipProof MAX
+on:
+  push:
+    branches: [feat/shipproof-max-integrations]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-vault:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm test
+      - run: ./node_modules/.bin/tsc --ignoreConfig --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --strict --skipLibCheck --allowImportingTsExtensions --types node max/*.ts
+      - name: Fetch pinned SHA-256 GitDrive source
+        run: |
+          git init --object-format=sha256 .actual-gitdrive
+          git -C .actual-gitdrive remote add origin https://github.com/CodesbyFebin/GITDRIVE.git
+          git -C .actual-gitdrive fetch --depth=1 origin c350127aac02f495221a898cbb3920723f3970b0fce132ce230ae23e43ce0be8
+          git -C .actual-gitdrive checkout --detach FETCH_HEAD
+          test "$(git -C .actual-gitdrive rev-parse HEAD)" = c350127aac02f495221a898cbb3920723f3970b0fce132ce230ae23e43ce0be8
+      - run: GITDRIVE_SOURCE_DIR="$PWD/.actual-gitdrive" node --experimental-strip-types --test max/max.test.ts
+      - uses: actions/checkout@v4
+        with:
+          repository: CodesbyFebin/AgentGit
+          ref: d6a6acba2471cc6639a51e165ef965f7f4f47bf7
+          path: .actual-agentgit
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.4'
+      - name: Build real disposable AgentGit
+        working-directory: .actual-agentgit
+        run: |
+          work="$(mktemp -d)"
+          echo "SPMAX_TEST_WORK=$work" >> "$GITHUB_ENV"
+          export DATABASE_URL="file:$work/agentgit.db"
+          export AG_GIT_ROOT="$work/git"
+          export AG_RECEIPT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$AG_RECEIPT_SECRET"
+          echo "AG_RECEIPT_SECRET=$AG_RECEIPT_SECRET" >> "$GITHUB_ENV"
+          export NEXT_TELEMETRY_DISABLED=1
+          bun install --frozen-lockfile
+          bun run db:deploy
+          bun run build
+      - name: End-to-end eight-tool MCP test on actual services
+        run: AGENTGIT_SOURCE_DIR="$PWD/.actual-agentgit" GITDRIVE_SOURCE_DIR="$PWD/.actual-gitdrive" node --experimental-strip-types max/disposable-e2e.ts
+      - name: Remove disposable databases and git objects
+        if: always()
+        run: |
+          if [ -n "${SPMAX_TEST_WORK:-}" ]; then rm -rf -- "$SPMAX_TEST_WORK"; fi
+  hosted:
+    if: vars.SPMAX_RUN_HOSTED == '1' && github.ref == 'refs/heads/feat/shipproof-max-integrations'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Real authenticated MCP end-to-end
+        run: node --experimental-strip-types max/live.ts
+        env:
+          AGENTGIT_URL: ${{ secrets.AGENTGIT_URL }}
+          AGENTGIT_API_KEY: ${{ secrets.AGENTGIT_API_KEY }}
+          AGENTGIT_REPOSITORY: ${{ secrets.AGENTGIT_REPOSITORY }}
+          AGENTGIT_KEY_SHA256: ${{ secrets.AGENTGIT_KEY_SHA256 }}
+          AGENTGIT_COMMIT_SHA: ${{ secrets.AGENTGIT_COMMIT_SHA }}
+          GITDRIVE_URL: ${{ secrets.GITDRIVE_URL }}
+          GITDRIVE_OCI_PULL_TOKEN: ${{ secrets.GITDRIVE_OCI_PULL_TOKEN }}
+          GITDRIVE_OCI_PUSH_TOKEN: ${{ secrets.GITDRIVE_OCI_PUSH_TOKEN }}
+          GITDRIVE_OCI_REPOSITORY: ${{ secrets.GITDRIVE_OCI_REPOSITORY }}
+          SPMAX_VAULT_KEY: ${{ secrets.SPMAX_VAULT_KEY }}
+          SPMAX_RECEIPT_JSON: ${{ secrets.SPMAX_RECEIPT_JSON }}
+
+  hosted-dedicated:
+    if: vars.SPMAX_RUN_HOSTED == '1' && github.ref == 'refs/heads/feat/shipproof-max-integrations'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Dedicated actual HTTPS services, isolated test evidence
+        run: node --experimental-strip-types max/hosted-dedicated.ts
+        env:
+          AGENTGIT_URL: ${{ secrets.AGENTGIT_URL }}
+          AGENTGIT_TEST_OWNER_PASSWORD: ${{ secrets.AGENTGIT_TEST_OWNER_PASSWORD }}
+          GITDRIVE_URL: ${{ secrets.GITDRIVE_URL }}
+          GITDRIVE_OCI_PULL_TOKEN: ${{ secrets.GITDRIVE_OCI_PULL_TOKEN }}
+          GITDRIVE_OCI_PUSH_TOKEN: ${{ secrets.GITDRIVE_OCI_PUSH_TOKEN }}
+          GITDRIVE_OCI_REPOSITORY: ${{ secrets.GITDRIVE_OCI_REPOSITORY }}
+          SPMAX_VAULT_KEY: ${{ secrets.SPMAX_VAULT_KEY }}
