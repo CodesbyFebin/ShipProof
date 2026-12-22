@@ -51,6 +51,17 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high
+      - name: Compile backend for Forge bundler
+        if: inputs.operation == 'deploy-development' || inputs.operation == 'deploy-production'
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/shipproof-forge-emit"
+          npx --no-install tsc --outDir "$out" --rootDir .
+          test -s "$out/src/index.js"
+          cp -R "$out/src/." src/
+          find src -type f -name '*.ts' -delete
+          test -s src/index.js
       - run: npm install --global @forge/cli@16.2.0
       - name: Authenticate and execute selected Forge operation
         env:
