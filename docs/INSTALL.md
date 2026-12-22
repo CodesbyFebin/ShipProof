@@ -1,11 +1,11 @@
 # Installation and judge acceptance
 1. Provision Atlassian development site with Jira, Confluence and Rovo availability. Use the official Forge CLI login locally (do not send secrets in chat).
 2. Run README setup, register the application exactly once, run forge lint and deploy/install development. Connect Confluence optional app in the same tenant. Grant graph scopes in administration.
-3. Create a test Jira project/version, at least two real issues assigned to that fixVersion, a linked unresolved issue, and a current Confluence page for the release plan. These are judge-controlled test data, not built-in production mocks.
+3. Create a test Jira project/version, at least two Done issues assigned to that fixVersion, a linked unresolved issue outside the release, and a current Confluence page for the release plan. These are judge-controlled test data, not built-in production mocks.
 4. Open Apps > ShipProof. Enter project key, version ID (from Jira version REST response), and page ID. Confirm HOLD and actual affected items.
-5. Resolve the issues and linked work using Jira, reassess (search indexing may lag), and confirm REVIEW_READY if all gates pass. This does not verify deployment readiness beyond the selected evidence.
+5. Resolve the linked issue using Jira and leave the release issues Done, then reassess (search indexing may lag), and confirm REVIEW_READY if all gates pass. This does not verify deployment readiness beyond the selected evidence.
 6. Export receipt; import through Verify receipt, then change a summary in a copy and verify mismatch. Run npm run verify -- receipt.json as independent CLI check.
-7. Disconnect/deny Confluence access; confirmation must never pass decision evidence gate. Check inaccessible Jira/version fails with no verdict. Test empty release and >200 work items.
+7. Disconnect/deny Confluence access; confirmation must never pass decision evidence gate. Check inaccessible Jira/version fails with no verdict. Verify the selected Confluence revision is the one displayed; its availability does not prove approval. Test empty release and >200 work items.
 8. In Rovo, find ShipProof Release Guardian; supply scope IDs, ask for blockers. In Rovo Studio add exposed ShipProof tools, invoke each; check permission filtering. Connect a supported MCP client through Atlassian MCP discovery if enabled. Do not claim successful bonus demonstration until tested.
 9. Open Teamwork Graph panel, click Load my work. Compare first page to query builder/current user. Empty can mean missing graph grants; no readiness verdict depends on graph.
 10. After development acceptance: forge deploy -e production. In Developer Console > Distribution, enable sharing for the app, select Jira as required, and copy generated installation link. Test fresh installation on an independent authorized site with Confluence optional connection.
@@ -19,3 +19,15 @@
 - [ ] Rovo / MCP / TWG successful invocations (claim only confirmed bonuses)
 - [ ] Public video URL
 - [ ] Marketplace listing or review ticket if pursuing Marketplace bonus
+
+## Local browser smoke (not live Forge)
+The test-only Vite configuration aliases the Forge bridge to synthetic responses. The production Vite configuration never imports this fixture. Run in separate terminals:
+
+```sh
+npm run dev -- --config tests/browser/vite.browser.config.ts
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser/smoke.py
+```
+
+Set `CHROMIUM_PATH` to a compatible locally installed Chromium executable if needed. The browser smoke verifies the UI contract only; do not record its synthetic data as live Atlassian evidence.

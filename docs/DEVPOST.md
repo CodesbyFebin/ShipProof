@@ -10,5 +10,5 @@
 **Disclosure:** New project, no prior project code incorporated, AI-assisted implementation and documentation; dependency licenses apply. Human review and live acceptance are pending.
 **Judge link:** PENDING — must insert actual tested Forge production installation link.
 **Video:** PENDING — public YouTube URL with live application demonstrated under 5 minutes.
-**Repository:** https://github.com/CodesbyFebin/ShipProof (private; grant judge access if needed or approve making public).
+**Repository:** https://github.com/CodesbyFebin/ShipProof (public repository; judge access still requires a Forge installation link).
 **Bonus candidates:** Agent, MCP and TWG implemented in source but only select after successful live test; Marketplace review ticket pending.

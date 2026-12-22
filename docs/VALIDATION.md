@@ -1,10 +1,20 @@
-# Validation status — 20 December 2026
-Local environment: Node 24.24.0, npm 11.21.3.
-- TypeScript strict typecheck: pass (after enabling TS import extensions and handling bridge result type).
-- Node test suite: 18/18 pass. Synthetic fixtures only in isolated tests.
-- Vite production build: pass (247 modules).
-- npm audit --audit-level=high: 0 vulnerabilities reported at test time. Initial transitive prosemirror-view advisory addressed via pinned override 1.44.4.
-- GitHub Actions CI run #1 passed both Node 22 and Node 24 jobs for source commit 6f110df23d4c790ec49ac9c631f4a3fbfe55aa1a: https://github.com/CodesbyFebin/ShipProof/actions/runs/50539917776
-- Forge CLI 16.2.0 installed for validation. forge lint was attempted and stopped with 'Invalid app details in the manifest.yml file. Register your app by running forge register.' No fabricated app ID. Registration, deployment, clean install and live Jira/Confluence, Rovo, MCP and TWG tests remain pending because authorized credentials and a test site are unavailable.
-- Browser acceptance, Marketplace review ticket, judge installation link and public demo video: pending.
-Production readiness requires completion of docs/INSTALL.md acceptance. Do not represent this status as a deployed app.
+# Validation status — 22 December 2026
+Source based on commit `9393f9fb271886576e1575731b1bc405c6d98a03`.
+
+| Check | Result |
+|---|---|
+| Node 24.24.0 / npm 11.21.3 dependency install from lockfile | Passed; upstream peer-dependency warnings |
+| Strict TypeScript | Passed |
+| Node tests | 31/31 passed (18 existing policy tests + 13 new API contract and input-boundary tests) |
+| Vite production build | Passed |
+| npm audit --audit-level=high | 0 vulnerabilities reported at check time |
+| Local browser smoke | Passed using isolated test-only bridge and Chromium: HOLD → REVIEW READY, attention filter, JSON download, valid receipt, tampered receipt rejection, failed request clearing stale result, mobile width |
+| Visual review | Desktop and 375px mobile screenshots inspected using synthetic test-only bridge |
+| Forge CLI 16.2.0 lint | Blocked: app ID missing; register with authorized Atlassian account |
+| Real Jira, Confluence, Rovo, MCP, Teamwork Graph | Not run; requires registered app and authorized Atlassian test tenant |
+| Production deployment and clean installation | Pending |
+| Judge installation link, video, Marketplace | Pending |
+
+The browser and API tests use explicit fixtures; no fixtures are embedded in the production client or used as a fallback by the Forge resolver. Local verification is not evidence of deployment. The unregistered source package is ready for the owner to attempt Forge registration, lint and development install, not a qualified production deployment. Do not claim platform acceptance until the checklist in INSTALL.md succeeds.
+
+Earlier baseline CI: https://github.com/CodesbyFebin/ShipProof/actions/runs/50539999922 (original commit only, not the revised local package).
